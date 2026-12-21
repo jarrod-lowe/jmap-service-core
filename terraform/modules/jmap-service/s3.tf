@@ -84,6 +84,8 @@ resource "aws_s3_bucket_cors_configuration" "blobs" {
 
 # Request metrics for CloudWatch dashboard
 resource "aws_s3_bucket_metric" "blobs_all_requests" {
+  count = var.monitoring_enabled ? 1 : 0
+
   bucket = aws_s3_bucket.blobs.bucket
   name   = "AllRequests"
 }

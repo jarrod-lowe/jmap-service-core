@@ -11,22 +11,10 @@ resource "aws_cloudwatch_log_group" "get_jmap_session_logs" {
   }
 }
 
-# CloudWatch Log Metric Filter for errors
-resource "aws_cloudwatch_log_metric_filter" "get_jmap_session_errors" {
-  name           = "${local.resource_prefix}-get-jmap-session-errors-${var.environment}"
-  log_group_name = aws_cloudwatch_log_group.get_jmap_session_logs.name
-  pattern        = "[timestamp, request_id, level = ERROR*, ...]"
-
-  metric_transformation {
-    name      = "GetJmapSessionErrorCount"
-    namespace = "JMAPService/${var.environment}"
-    value     = "1"
-    unit      = "Count"
-  }
-}
-
 # CloudWatch Alarm for get-jmap-session Lambda errors
 resource "aws_cloudwatch_metric_alarm" "get_jmap_session_errors" {
+  count = var.monitoring_enabled ? 1 : 0
+
   alarm_name          = "${local.resource_prefix}-get-jmap-session-errors-${var.environment}"
   alarm_description   = "Alerts when get-jmap-session Lambda has errors"
   comparison_operator = "GreaterThanThreshold"
@@ -54,6 +42,8 @@ resource "aws_cloudwatch_metric_alarm" "get_jmap_session_errors" {
 
 # CloudWatch Log Anomaly Detector for get-jmap-session Lambda
 resource "aws_cloudwatch_log_anomaly_detector" "get_jmap_session_anomaly" {
+  count = var.monitoring_enabled ? 1 : 0
+
   log_group_arn_list   = [aws_cloudwatch_log_group.get_jmap_session_logs.arn]
   detector_name        = "${local.resource_prefix}-get-jmap-session-anomaly-${var.environment}"
   enabled              = var.anomaly_detection_enabled
@@ -77,22 +67,10 @@ resource "aws_cloudwatch_log_group" "jmap_api_logs" {
   }
 }
 
-# CloudWatch Log Metric Filter for errors
-resource "aws_cloudwatch_log_metric_filter" "jmap_api_errors" {
-  name           = "${local.resource_prefix}-jmap-api-errors-${var.environment}"
-  log_group_name = aws_cloudwatch_log_group.jmap_api_logs.name
-  pattern        = "[timestamp, request_id, level = ERROR*, ...]"
-
-  metric_transformation {
-    name      = "JmapApiErrorCount"
-    namespace = "JMAPService/${var.environment}"
-    value     = "1"
-    unit      = "Count"
-  }
-}
-
 # CloudWatch Alarm for jmap-api Lambda errors
 resource "aws_cloudwatch_metric_alarm" "jmap_api_errors" {
+  count = var.monitoring_enabled ? 1 : 0
+
   alarm_name          = "${local.resource_prefix}-jmap-api-errors-${var.environment}"
   alarm_description   = "Alerts when jmap-api Lambda has errors"
   comparison_operator = "GreaterThanThreshold"
@@ -120,6 +98,8 @@ resource "aws_cloudwatch_metric_alarm" "jmap_api_errors" {
 
 # CloudWatch Log Anomaly Detector for jmap-api Lambda
 resource "aws_cloudwatch_log_anomaly_detector" "jmap_api_anomaly" {
+  count = var.monitoring_enabled ? 1 : 0
+
   log_group_arn_list   = [aws_cloudwatch_log_group.jmap_api_logs.arn]
   detector_name        = "${local.resource_prefix}-jmap-api-anomaly-${var.environment}"
   enabled              = var.anomaly_detection_enabled

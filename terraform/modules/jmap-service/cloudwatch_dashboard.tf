@@ -13,6 +13,8 @@ locals {
 }
 
 resource "aws_cloudwatch_dashboard" "main" {
+  count = var.monitoring_enabled ? 1 : 0
+
   dashboard_name = local.dashboard_name
 
   dashboard_body = jsonencode({
@@ -238,7 +240,8 @@ resource "aws_cloudwatch_dashboard" "main" {
             region = var.aws_region
             period = 300
             metrics = [
-              ["AWS/DynamoDB", "ThrottledRequests", "TableName", aws_dynamodb_table.jmap_data.name, { stat = "Sum", label = "Throttled Requests", color = "#d62728" }],
+              ["AWS/DynamoDB", "ReadThrottleEvents", "TableName", aws_dynamodb_table.jmap_data.name, { stat = "Sum", label = "Read Throttles", color = "#d62728" }],
+              [".", "WriteThrottleEvents", ".", ".", { stat = "Sum", label = "Write Throttles", color = "#9467bd" }],
               [".", "SuccessfulRequestLatency", ".", ".", "Operation", "GetItem", { stat = "Average", label = "GetItem Latency (ms)", color = "#1f77b4", yAxis = "right" }],
               ["...", "PutItem", { stat = "Average", label = "PutItem Latency (ms)", color = "#2ca02c", yAxis = "right" }],
               ["...", "Query", { stat = "Average", label = "Query Latency (ms)", color = "#ff7f0e", yAxis = "right" }]

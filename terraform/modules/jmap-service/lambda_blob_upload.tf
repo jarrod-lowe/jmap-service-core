@@ -167,22 +167,10 @@ resource "aws_lambda_permission" "blob_upload_apigw" {
 # CloudWatch Monitoring
 # =============================================================================
 
-# CloudWatch Log Metric Filter for errors
-resource "aws_cloudwatch_log_metric_filter" "blob_upload_errors" {
-  name           = "${local.resource_prefix}-blob-upload-errors-${var.environment}"
-  log_group_name = aws_cloudwatch_log_group.blob_upload_logs.name
-  pattern        = "[timestamp, request_id, level = ERROR*, ...]"
-
-  metric_transformation {
-    name      = "BlobUploadErrorCount"
-    namespace = "JMAPService/${var.environment}"
-    value     = "1"
-    unit      = "Count"
-  }
-}
-
 # CloudWatch Alarm for blob-upload Lambda errors
 resource "aws_cloudwatch_metric_alarm" "blob_upload_errors" {
+  count = var.monitoring_enabled ? 1 : 0
+
   alarm_name          = "${local.resource_prefix}-blob-upload-errors-${var.environment}"
   alarm_description   = "Alerts when blob-upload Lambda has errors"
   comparison_operator = "GreaterThanThreshold"
@@ -210,6 +198,8 @@ resource "aws_cloudwatch_metric_alarm" "blob_upload_errors" {
 
 # CloudWatch Log Anomaly Detector for blob-upload Lambda
 resource "aws_cloudwatch_log_anomaly_detector" "blob_upload_anomaly" {
+  count = var.monitoring_enabled ? 1 : 0
+
   log_group_arn_list   = [aws_cloudwatch_log_group.blob_upload_logs.arn]
   detector_name        = "${local.resource_prefix}-blob-upload-anomaly-${var.environment}"
   enabled              = var.anomaly_detection_enabled

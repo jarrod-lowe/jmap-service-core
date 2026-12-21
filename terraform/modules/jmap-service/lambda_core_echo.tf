@@ -118,22 +118,10 @@ resource "aws_lambda_function" "core_echo" {
 # CloudWatch Monitoring
 # =============================================================================
 
-# CloudWatch Log Metric Filter for errors
-resource "aws_cloudwatch_log_metric_filter" "core_echo_errors" {
-  name           = "${local.resource_prefix}-core-echo-errors-${var.environment}"
-  log_group_name = aws_cloudwatch_log_group.core_echo_logs.name
-  pattern        = "[timestamp, request_id, level = ERROR*, ...]"
-
-  metric_transformation {
-    name      = "CoreEchoErrorCount"
-    namespace = "JMAPService/${var.environment}"
-    value     = "1"
-    unit      = "Count"
-  }
-}
-
 # CloudWatch Alarm for core-echo Lambda errors
 resource "aws_cloudwatch_metric_alarm" "core_echo_errors" {
+  count = var.monitoring_enabled ? 1 : 0
+
   alarm_name          = "${local.resource_prefix}-core-echo-errors-${var.environment}"
   alarm_description   = "Alerts when core-echo Lambda has errors"
   comparison_operator = "GreaterThanThreshold"
@@ -161,6 +149,8 @@ resource "aws_cloudwatch_metric_alarm" "core_echo_errors" {
 
 # CloudWatch Log Anomaly Detector for core-echo Lambda
 resource "aws_cloudwatch_log_anomaly_detector" "core_echo_anomaly" {
+  count = var.monitoring_enabled ? 1 : 0
+
   log_group_arn_list   = [aws_cloudwatch_log_group.core_echo_logs.arn]
   detector_name        = "${local.resource_prefix}-core-echo-anomaly-${var.environment}"
   enabled              = var.anomaly_detection_enabled

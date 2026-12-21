@@ -121,8 +121,8 @@ output "dynamodb_table_name" {
 
 # CloudWatch Dashboard outputs
 output "dashboard_url" {
-  description = "URL to the CloudWatch dashboard"
-  value       = "https://${var.aws_region}.console.aws.amazon.com/cloudwatch/home?region=${var.aws_region}#dashboards:name=${aws_cloudwatch_dashboard.main.dashboard_name}"
+  description = "URL to the CloudWatch dashboard (null when monitoring is disabled)"
+  value       = var.monitoring_enabled ? "https://${var.aws_region}.console.aws.amazon.com/cloudwatch/home?region=${var.aws_region}#dashboards:name=${aws_cloudwatch_dashboard.main[0].dashboard_name}" : null
 }
 
 # Resource Group outputs

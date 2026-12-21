@@ -5,6 +5,8 @@
 # - DynamoDB throttling
 #
 # All alarms route to SNS for notifications.
+# Most alarms exist only when var.monitoring_enabled is true. The API 5XX and
+# dead letter queue alarms are always created.
 # Lambda-specific error alarms are defined in their respective Lambda files.
 
 # =============================================================================
@@ -41,6 +43,8 @@ resource "aws_cloudwatch_metric_alarm" "api_5xx_errors" {
 
 # Alarm for high 4XX error rate
 resource "aws_cloudwatch_metric_alarm" "api_4xx_high" {
+  count = var.monitoring_enabled ? 1 : 0
+
   alarm_name          = "${local.resource_prefix}-api-4xx-high-${var.environment}"
   alarm_description   = "Alerts when API Gateway 4XX client errors exceed threshold"
   comparison_operator = "GreaterThanThreshold"
@@ -69,6 +73,8 @@ resource "aws_cloudwatch_metric_alarm" "api_4xx_high" {
 
 # Alarm for high API latency (p99 > 10 seconds)
 resource "aws_cloudwatch_metric_alarm" "api_latency_high" {
+  count = var.monitoring_enabled ? 1 : 0
+
   alarm_name          = "${local.resource_prefix}-api-latency-${var.environment}"
   alarm_description   = "Alerts when API Gateway p99 latency exceeds 10 seconds"
   comparison_operator = "GreaterThanThreshold"
@@ -100,20 +106,43 @@ resource "aws_cloudwatch_metric_alarm" "api_latency_high" {
 # =============================================================================
 
 # Alarm for any DynamoDB throttling
+# ThrottledRequests is only published per Operation, so an alarm on TableName alone
+# never sees data. Read/WriteThrottleEvents are published at table level.
 resource "aws_cloudwatch_metric_alarm" "dynamodb_throttle" {
+  count = var.monitoring_enabled ? 1 : 0
+
   alarm_name          = "${local.resource_prefix}-dynamodb-throttle-${var.environment}"
   alarm_description   = "Alerts when DynamoDB throttles any requests"
   comparison_operator = "GreaterThanThreshold"
   evaluation_periods  = 1
-  metric_name         = "ThrottledRequests"
-  namespace           = "AWS/DynamoDB"
-  period              = 300
-  statistic           = "Sum"
   threshold           = 0
   treat_missing_data  = "notBreaching"
 
-  dimensions = {
-    TableName = aws_dynamodb_table.jmap_data.name
+  metric_query {
+    id          = "total_throttles"
+    expression  = "SUM(METRICS())"
+    label       = "Total Throttle Events"
+    return_data = true
+  }
+
+  dynamic "metric_query" {
+    for_each = {
+      reads  = "ReadThrottleEvents"
+      writes = "WriteThrottleEvents"
+    }
+    content {
+      id = metric_query.key
+      metric {
+        metric_name = metric_query.value
+        namespace   = "AWS/DynamoDB"
+        period      = 300
+        stat        = "Sum"
+        dimensions = {
+          TableName = aws_dynamodb_table.jmap_data.name
+        }
+      }
+      return_data = false
+    }
   }
 
   alarm_actions = [var.alarm_sns_topic_arn]

@@ -32,29 +32,31 @@ locals {
   }
 
   # Map of detector names to their resources for alarm aggregation
-  anomaly_detector_names = [
-    aws_cloudwatch_log_anomaly_detector.get_jmap_session_anomaly.detector_name,
-    aws_cloudwatch_log_anomaly_detector.jmap_api_anomaly.detector_name,
-    aws_cloudwatch_log_anomaly_detector.blob_upload_anomaly.detector_name,
-    aws_cloudwatch_log_anomaly_detector.blob_download_anomaly.detector_name,
-    aws_cloudwatch_log_anomaly_detector.blob_delete_anomaly.detector_name,
-    aws_cloudwatch_log_anomaly_detector.blob_cleanup_anomaly.detector_name,
-    aws_cloudwatch_log_anomaly_detector.blob_confirm_anomaly.detector_name,
-    aws_cloudwatch_log_anomaly_detector.core_echo_anomaly.detector_name,
-  ]
+  anomaly_detector_names = concat(
+    aws_cloudwatch_log_anomaly_detector.get_jmap_session_anomaly[*].detector_name,
+    aws_cloudwatch_log_anomaly_detector.jmap_api_anomaly[*].detector_name,
+    aws_cloudwatch_log_anomaly_detector.blob_upload_anomaly[*].detector_name,
+    aws_cloudwatch_log_anomaly_detector.blob_download_anomaly[*].detector_name,
+    aws_cloudwatch_log_anomaly_detector.blob_delete_anomaly[*].detector_name,
+    aws_cloudwatch_log_anomaly_detector.blob_cleanup_anomaly[*].detector_name,
+    aws_cloudwatch_log_anomaly_detector.blob_confirm_anomaly[*].detector_name,
+    aws_cloudwatch_log_anomaly_detector.core_echo_anomaly[*].detector_name,
+  )
 }
 
 # =============================================================================
 # Aggregated Anomaly Alarms
 # =============================================================================
 
-# Note: CloudWatch Log Anomaly Detectors publish metrics to the LogMetrics namespace
-# with dimensions for AnomalyDetectorName and Priority (HIGH, MEDIUM, LOW).
+# Note: CloudWatch Log Anomaly Detectors publish AnomalyCount to the AWS/Logs namespace
+# with dimensions LogAnomalyDetector and LogAnomalyPriority (HIGH, MEDIUM, LOW).
 #
 # We create composite alarms that aggregate across all detectors for each severity level.
 
 # Alarm for any HIGH priority anomalies across all Lambda functions
 resource "aws_cloudwatch_metric_alarm" "anomaly_high" {
+  count = var.monitoring_enabled ? 1 : 0
+
   alarm_name          = "${local.resource_prefix}-anomaly-high-${var.environment}"
   alarm_description   = "Alerts when any Lambda function has HIGH priority log anomalies detected"
   comparison_operator = "GreaterThanThreshold"
@@ -75,13 +77,13 @@ resource "aws_cloudwatch_metric_alarm" "anomaly_high" {
     content {
       id = "m${metric_query.key}"
       metric {
-        metric_name = "AnomalyDetected"
+        metric_name = "AnomalyCount"
         namespace   = "AWS/Logs"
         period      = 300
         stat        = "Sum"
         dimensions = {
-          AnomalyDetectorName = metric_query.value
-          Priority            = "HIGH"
+          LogAnomalyDetector = metric_query.value
+          LogAnomalyPriority = "HIGH"
         }
       }
       return_data = false
@@ -101,6 +103,8 @@ resource "aws_cloudwatch_metric_alarm" "anomaly_high" {
 
 # Alarm for any MEDIUM priority anomalies across all Lambda functions
 resource "aws_cloudwatch_metric_alarm" "anomaly_medium" {
+  count = var.monitoring_enabled ? 1 : 0
+
   alarm_name          = "${local.resource_prefix}-anomaly-medium-${var.environment}"
   alarm_description   = "Alerts when any Lambda function has MEDIUM priority log anomalies detected"
   comparison_operator = "GreaterThanThreshold"
@@ -121,13 +125,13 @@ resource "aws_cloudwatch_metric_alarm" "anomaly_medium" {
     content {
       id = "m${metric_query.key}"
       metric {
-        metric_name = "AnomalyDetected"
+        metric_name = "AnomalyCount"
         namespace   = "AWS/Logs"
         period      = 300
         stat        = "Sum"
         dimensions = {
-          AnomalyDetectorName = metric_query.value
-          Priority            = "MEDIUM"
+          LogAnomalyDetector = metric_query.value
+          LogAnomalyPriority = "MEDIUM"
         }
       }
       return_data = false

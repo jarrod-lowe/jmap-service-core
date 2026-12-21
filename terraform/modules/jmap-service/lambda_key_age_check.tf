@@ -151,6 +151,8 @@ resource "aws_lambda_permission" "key_age_check_eventbridge" {
 # =============================================================================
 
 resource "aws_cloudwatch_metric_alarm" "key_age" {
+  count = var.monitoring_enabled ? 1 : 0
+
   alarm_name          = "${local.resource_prefix}-cloudfront-signing-key-age-${var.environment}"
   alarm_description   = "CloudFront signing key is older than ${var.cloudfront_signing_key_max_age_days} days - rotation recommended"
   comparison_operator = "GreaterThanThreshold"
@@ -161,6 +163,9 @@ resource "aws_cloudwatch_metric_alarm" "key_age" {
   statistic           = "Maximum"
   threshold           = var.cloudfront_signing_key_max_age_days
   treat_missing_data  = "notBreaching"
+
+  alarm_actions = [var.alarm_sns_topic_arn]
+  ok_actions    = [var.alarm_sns_topic_arn]
 
   tags = {
     Name        = "${local.resource_prefix}-cloudfront-signing-key-age-${var.environment}"
