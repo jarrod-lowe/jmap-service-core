@@ -191,22 +191,10 @@ resource "aws_lambda_permission" "blob_alloc_cleanup_eventbridge" {
 # CloudWatch Monitoring
 # =============================================================================
 
-# CloudWatch Log Metric Filter for errors
-resource "aws_cloudwatch_log_metric_filter" "blob_alloc_cleanup_errors" {
-  name           = "${local.resource_prefix}-blob-alloc-cleanup-errors-${var.environment}"
-  log_group_name = aws_cloudwatch_log_group.blob_alloc_cleanup_logs.name
-  pattern        = "[timestamp, request_id, level = ERROR*, ...]"
-
-  metric_transformation {
-    name      = "BlobAllocCleanupErrorCount"
-    namespace = "JMAPService/${var.environment}"
-    value     = "1"
-    unit      = "Count"
-  }
-}
-
 # CloudWatch Alarm for blob-alloc-cleanup Lambda errors
 resource "aws_cloudwatch_metric_alarm" "blob_alloc_cleanup_errors" {
+  count = var.monitoring_enabled ? 1 : 0
+
   alarm_name          = "${local.resource_prefix}-blob-alloc-cleanup-errors-${var.environment}"
   alarm_description   = "Alerts when blob-alloc-cleanup Lambda has errors"
   comparison_operator = "GreaterThanThreshold"
@@ -222,6 +210,9 @@ resource "aws_cloudwatch_metric_alarm" "blob_alloc_cleanup_errors" {
     FunctionName = aws_lambda_function.blob_alloc_cleanup.function_name
   }
 
+  alarm_actions = [var.alarm_sns_topic_arn]
+  ok_actions    = [var.alarm_sns_topic_arn]
+
   tags = {
     Name        = "${local.resource_prefix}-blob-alloc-cleanup-errors-${var.environment}"
     Environment = var.environment
@@ -231,6 +222,8 @@ resource "aws_cloudwatch_metric_alarm" "blob_alloc_cleanup_errors" {
 
 # CloudWatch Log Anomaly Detector for blob-alloc-cleanup Lambda
 resource "aws_cloudwatch_log_anomaly_detector" "blob_alloc_cleanup_anomaly" {
+  count = var.monitoring_enabled ? 1 : 0
+
   log_group_arn_list   = [aws_cloudwatch_log_group.blob_alloc_cleanup_logs.arn]
   detector_name        = "${local.resource_prefix}-blob-alloc-cleanup-anomaly-${var.environment}"
   enabled              = true

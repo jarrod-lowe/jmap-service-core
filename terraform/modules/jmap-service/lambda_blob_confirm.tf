@@ -246,22 +246,10 @@ resource "aws_s3_bucket_notification" "blobs_notification" {
 # CloudWatch Monitoring
 # =============================================================================
 
-# CloudWatch Log Metric Filter for errors
-resource "aws_cloudwatch_log_metric_filter" "blob_confirm_errors" {
-  name           = "${local.resource_prefix}-blob-confirm-errors-${var.environment}"
-  log_group_name = aws_cloudwatch_log_group.blob_confirm_logs.name
-  pattern        = "[timestamp, request_id, level = ERROR*, ...]"
-
-  metric_transformation {
-    name      = "BlobConfirmErrorCount"
-    namespace = "JMAPService/${var.environment}"
-    value     = "1"
-    unit      = "Count"
-  }
-}
-
 # CloudWatch Alarm for blob-confirm Lambda errors
 resource "aws_cloudwatch_metric_alarm" "blob_confirm_errors" {
+  count = var.monitoring_enabled ? 1 : 0
+
   alarm_name          = "${local.resource_prefix}-blob-confirm-errors-${var.environment}"
   alarm_description   = "Alerts when blob-confirm Lambda has errors"
   comparison_operator = "GreaterThanThreshold"
@@ -289,6 +277,8 @@ resource "aws_cloudwatch_metric_alarm" "blob_confirm_errors" {
 
 # CloudWatch Log Anomaly Detector for blob-confirm Lambda
 resource "aws_cloudwatch_log_anomaly_detector" "blob_confirm_anomaly" {
+  count = var.monitoring_enabled ? 1 : 0
+
   log_group_arn_list   = [aws_cloudwatch_log_group.blob_confirm_logs.arn]
   detector_name        = "${local.resource_prefix}-blob-confirm-anomaly-${var.environment}"
   enabled              = var.anomaly_detection_enabled

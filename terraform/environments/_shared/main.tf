@@ -11,7 +11,7 @@ terraform {
   required_providers {
     aws = {
       source  = "hashicorp/aws"
-      version = "~> 6.0"
+      version = "~> 6.75"
     }
     archive = {
       source  = "hashicorp/archive"
@@ -77,6 +77,7 @@ module "jmap_service" {
   signed_url_expiry_seconds             = var.signed_url_expiry_seconds
   cloudfront_signing_key_rotation_phase = var.cloudfront_signing_key_rotation_phase
   cloudfront_signing_key_max_age_days   = var.cloudfront_signing_key_max_age_days
+  monitoring_enabled                    = var.monitoring_enabled
   alarm_sns_topic_arn                   = var.alarm_sns_topic_arn
   test_user_emails                      = var.test_user_emails
 }

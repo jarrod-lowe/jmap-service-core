@@ -30,5 +30,5 @@ locals {
   adot_layer_version = "1"
 
   # Construct ARN dynamically using current region
-  adot_layer_arn = "arn:aws:lambda:${data.aws_region.current.id}:${local.adot_account_id}:layer:${local.adot_layer_name}:${local.adot_layer_version}"
+  adot_layer_arn = "arn:aws:lambda:${data.aws_region.current.region}:${local.adot_account_id}:layer:${local.adot_layer_name}:${local.adot_layer_version}"
 }

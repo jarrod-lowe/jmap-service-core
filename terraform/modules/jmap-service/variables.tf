@@ -174,6 +174,11 @@ variable "cors_allowed_origins" {
 
 # CloudWatch Alarm Configuration
 
+variable "monitoring_enabled" {
+  description = "Create the dashboard, S3 request metrics, log anomaly detectors and non-essential alarms. API 5XX and DLQ alarms are always created."
+  type        = bool
+}
+
 variable "alarm_sns_topic_arn" {
   description = "SNS topic ARN for alarm notifications"
   type        = string

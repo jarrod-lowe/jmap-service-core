@@ -42,8 +42,11 @@ resource "aws_cognito_user" "test_user" {
     # If email changes, replace the user
     create_before_destroy = false
 
-    # Ignore password changes after creation
-    ignore_changes = [password]
+    # Ignore password changes after creation, and the flag account-init sets on first login
+    ignore_changes = [
+      password,
+      attributes["account_initialized"],
+    ]
   }
 }
 

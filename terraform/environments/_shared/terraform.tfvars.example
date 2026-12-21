@@ -4,6 +4,7 @@ environment = "test"            # or "prod"
 
 # CloudWatch Configuration
 log_retention_days = 7 # 7 for test, 30 for prod
+monitoring_enabled = false # Dashboard, S3 request metrics, anomaly detectors, non-essential alarms
 
 # Lambda Configuration
 lambda_memory_size = 128 # 128 for test, 256+ for prod

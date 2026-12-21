@@ -79,7 +79,7 @@ data "aws_iam_policy_document" "account_init_cognito" {
       "cognito-idp:AdminUpdateUserAttributes",
     ]
     resources = [
-      "arn:aws:cognito-idp:${data.aws_region.current.id}:${data.aws_caller_identity.current.account_id}:userpool/*"
+      "arn:aws:cognito-idp:${data.aws_region.current.region}:${data.aws_caller_identity.current.account_id}:userpool/*"
     ]
   }
 }
@@ -98,7 +98,7 @@ data "aws_iam_policy_document" "account_init_sqs" {
       "sqs:SendMessage",
     ]
     resources = [
-      "arn:aws:sqs:${data.aws_region.current.id}:${data.aws_caller_identity.current.account_id}:jmap-service-*"
+      "arn:aws:sqs:${data.aws_region.current.region}:${data.aws_caller_identity.current.account_id}:jmap-service-*"
     ]
   }
 }
@@ -183,29 +183,17 @@ resource "aws_lambda_permission" "account_init_cognito" {
   action        = "lambda:InvokeFunction"
   function_name = aws_lambda_function.account_init.function_name
   principal     = "cognito-idp.amazonaws.com"
-  source_arn    = "arn:aws:cognito-idp:${data.aws_region.current.id}:${data.aws_caller_identity.current.account_id}:userpool/*"
+  source_arn    = "arn:aws:cognito-idp:${data.aws_region.current.region}:${data.aws_caller_identity.current.account_id}:userpool/*"
 }
 
 # =============================================================================
 # CloudWatch Monitoring
 # =============================================================================
 
-# CloudWatch Log Metric Filter for errors
-resource "aws_cloudwatch_log_metric_filter" "account_init_errors" {
-  name           = "${local.resource_prefix}-account-init-errors-${var.environment}"
-  log_group_name = aws_cloudwatch_log_group.account_init_logs.name
-  pattern        = "[timestamp, request_id, level = ERROR*, ...]"
-
-  metric_transformation {
-    name      = "AccountInitErrorCount"
-    namespace = "JMAPService/${var.environment}"
-    value     = "1"
-    unit      = "Count"
-  }
-}
-
 # CloudWatch Alarm for account-init Lambda errors
 resource "aws_cloudwatch_metric_alarm" "account_init_errors" {
+  count = var.monitoring_enabled ? 1 : 0
+
   alarm_name          = "${local.resource_prefix}-account-init-errors-${var.environment}"
   alarm_description   = "Alerts when account-init Lambda has errors"
   comparison_operator = "GreaterThanThreshold"
@@ -221,6 +209,9 @@ resource "aws_cloudwatch_metric_alarm" "account_init_errors" {
     FunctionName = aws_lambda_function.account_init.function_name
   }
 
+  alarm_actions = [var.alarm_sns_topic_arn]
+  ok_actions    = [var.alarm_sns_topic_arn]
+
   tags = {
     Name        = "${local.resource_prefix}-account-init-errors-${var.environment}"
     Environment = var.environment
@@ -230,6 +221,8 @@ resource "aws_cloudwatch_metric_alarm" "account_init_errors" {
 
 # CloudWatch Log Anomaly Detector for account-init Lambda
 resource "aws_cloudwatch_log_anomaly_detector" "account_init_anomaly" {
+  count = var.monitoring_enabled ? 1 : 0
+
   log_group_arn_list   = [aws_cloudwatch_log_group.account_init_logs.arn]
   detector_name        = "${local.resource_prefix}-account-init-anomaly-${var.environment}"
   enabled              = true
